@@ -57,5 +57,5 @@ This repository is versioned automatically by **Release Please**. Every commit o
 
 - `release-please-config.json` — release types, packages, changelog sections
 - `.release-please-manifest.json` — the version Release Please thinks is current
-- `.github/workflows/release.yml` — calls `s-b-repo/release-automation`
-- `.github/workflows/pr-title.yml` — lints PR titles as Conventional Commits
+- `.github/workflows/release-please.yml` — calls `s-b-repo/release-automation`
+- `.github/workflows/pr-title-lint.yml` — lints PR titles as Conventional Commits

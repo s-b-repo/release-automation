@@ -28,7 +28,7 @@ Per-feature / per-fix semver versioning for every one of my repos, driven by **[
 
 Add two caller workflows and two config files. The caller workflows just point at this hub:
 
-**`.github/workflows/release.yml`**
+**`.github/workflows/release-please.yml`** (distinct filename so it can never clash with a bespoke `release.yml`)
 ```yaml
 name: Release
 on:
@@ -42,7 +42,7 @@ jobs:
     uses: s-b-repo/release-automation/.github/workflows/release.yml@v1
 ```
 
-**`.github/workflows/pr-title.yml`**
+**`.github/workflows/pr-title-lint.yml`**
 ```yaml
 name: PR Title
 on:

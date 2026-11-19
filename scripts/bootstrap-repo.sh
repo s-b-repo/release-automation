@@ -35,9 +35,19 @@ cd "$WORK/repo"
 DEFAULT_BRANCH=$(gh repo view "$REPO" --json defaultBranchRef --jq '.defaultBranchRef.name')
 BASENAME="${REPO##*/}"
 
-# ---------- Idempotency ----------
+# ---------- Idempotency + safety ----------
 if [[ -f release-please-config.json ]]; then
   echo "[=] $REPO already has release-please-config.json — skipping."
+  exit 0
+fi
+if [[ -f .github/workflows/release-please.yml ]]; then
+  echo "[=] $REPO already has .github/workflows/release-please.yml — skipping."
+  exit 0
+fi
+# If any existing workflow ALREADY calls release-please-action, this repo
+# effectively has release automation — do not duplicate.
+if grep -rlqE 'googleapis/release-please-action|googleapis/release-please' .github/workflows 2>/dev/null; then
+  echo "[=] $REPO already uses release-please in another workflow — skipping."
   exit 0
 fi
 if gh pr list -R "$REPO" --head "$BRANCH" --state open --json number --jq '.[].number' | grep -q .; then
@@ -79,13 +89,18 @@ echo "[+] $REPO: lang=$LANG name=$NAME version=$CURRENT_VERSION default-branch=$
 
 # ---------- Write files ----------
 mkdir -p .github/workflows
-cp "$TEMPLATES/workflows/release.yml"   .github/workflows/release.yml
-cp "$TEMPLATES/workflows/pr-title.yml"  .github/workflows/pr-title.yml
-cp "$TEMPLATES/copilot-instructions.md" .github/copilot-instructions.md
+cp "$TEMPLATES/workflows/release-please.yml"  .github/workflows/release-please.yml
+cp "$TEMPLATES/workflows/pr-title-lint.yml"   .github/workflows/pr-title-lint.yml
+# Never clobber an existing copilot-instructions.md; drop ours next to it.
+if [[ -f .github/copilot-instructions.md ]]; then
+  cp "$TEMPLATES/copilot-instructions.md" .github/copilot-instructions.release-automation.md
+else
+  cp "$TEMPLATES/copilot-instructions.md" .github/copilot-instructions.md
+fi
 
 # Caller workflows must target the actual default branch
 if [[ "$DEFAULT_BRANCH" != "main" ]]; then
-  sed -i "s|branches: \[main\]|branches: [$DEFAULT_BRANCH]|" .github/workflows/release.yml
+  sed -i "s|branches: \[main\]|branches: [$DEFAULT_BRANCH]|" .github/workflows/release-please.yml
 fi
 
 sed "s|__PACKAGE_NAME__|$NAME|g" "$TEMPLATES/release-please-config/$LANG.json" > release-please-config.json
@@ -124,8 +139,8 @@ PR_BODY=$(cat <<EOF
 Adds per-feature / per-fix semver releases via **Release Please** on top of **Conventional Commits**, plus Copilot instructions so Copilot writes commits and PR titles in the right format.
 
 ### What this adds
-- \`.github/workflows/release.yml\` — calls \`$HUB_REPO/.github/workflows/release.yml@$HUB_REF\`
-- \`.github/workflows/pr-title.yml\` — lints PR titles as Conventional Commits
+- \`.github/workflows/release-please.yml\` — calls \`$HUB_REPO/.github/workflows/release.yml@$HUB_REF\`
+- \`.github/workflows/pr-title-lint.yml\` — lints PR titles as Conventional Commits
 - \`release-please-config.json\` — language: **$LANG**, package: \`$NAME\`
 - \`.release-please-manifest.json\` — current: \`$CURRENT_VERSION\`
 - \`.github/copilot-instructions.md\` — Conventional Commits rules for Copilot
