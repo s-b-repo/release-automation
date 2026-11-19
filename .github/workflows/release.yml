@@ -1,0 +1,59 @@
+name: Release
+
+# Reusable workflow: Release Please drives per-feature / per-fix semver bumps
+# and auto-opens a release PR. Merging that PR tags the release and publishes
+# a GitHub Release. The caller supplies the config via repo-root files:
+#   - release-please-config.json
+#   - .release-please-manifest.json
+
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        description: Path to release-please-config.json
+        required: false
+        type: string
+        default: release-please-config.json
+      manifest-file:
+        description: Path to .release-please-manifest.json
+        required: false
+        type: string
+        default: .release-please-manifest.json
+      target-branch:
+        description: Branch Release Please releases from
+        required: false
+        type: string
+        default: main
+    outputs:
+      released:
+        description: "true when a release was just created"
+        value: ${{ jobs.release-please.outputs.released }}
+      tag:
+        description: Git tag of the created release
+        value: ${{ jobs.release-please.outputs.tag }}
+      pr:
+        description: Release PR number (when one is open)
+        value: ${{ jobs.release-please.outputs.pr }}
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      pr: ${{ steps.release.outputs.pr }}
+    steps:
+      - name: Run Release Please
+        id: release
+        # v5.0.0 — pinned by commit SHA
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: ${{ inputs.config-file }}
+          manifest-file: ${{ inputs.manifest-file }}
+          target-branch: ${{ inputs.target-branch }}

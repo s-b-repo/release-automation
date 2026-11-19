@@ -1,0 +1,41 @@
+name: PR Title Check
+
+# Reusable workflow: enforces Conventional Commits on PR titles so the merged
+# squash commit (or merge commit title) feeds Release Please correctly.
+
+on:
+  workflow_call:
+    inputs:
+      types:
+        description: Comma-separated allowed types. Blank = library defaults.
+        required: false
+        type: string
+        default: ""
+      scopes:
+        description: Comma-separated allowed scopes (optional).
+        required: false
+        type: string
+        default: ""
+      require-scope:
+        description: Require a scope in the PR title
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  pull-requests: read
+  statuses: write
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lint PR title as Conventional Commits
+        # v6.1.2 — pinned by commit SHA
+        uses: amannn/action-semantic-pull-request@2252a14e810aa9b85c2d560bd7070c802206ecf6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: ${{ inputs.types }}
+          scopes: ${{ inputs.scopes }}
+          requireScope: ${{ inputs.require-scope }}
