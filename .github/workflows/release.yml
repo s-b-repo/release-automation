@@ -51,7 +51,7 @@ jobs:
       - name: Run Release Please
         id: release
         # v5.0.0 — pinned by commit SHA
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: ${{ inputs.config-file }}
